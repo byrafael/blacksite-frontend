@@ -9,10 +9,10 @@ refurnish is unofficial: it is based on T3 Code's source code, but it is not aff
 
 ## Blacksite Agent tree
 
-This fork adds an **Agent tree** to the sidebar. It groups the threads in the
-current T3 session by working state, nests subagents under their parent thread,
-and opens the original thread when you select a tree row. The tree follows live
-thread updates and remembers which sections you leave open.
+This fork adds an **Agent tree** to each thread's details panel. It groups the
+threads in the current T3 session by working state, nests subagents under their
+parent thread, and opens the original thread when you select a tree row. The
+tree follows live thread updates and remembers which sections you leave open.
 
 Build the frontend from `apps/web`, then select the generated `apps/web/dist`
 folder in T3 Code through **View > Use Custom Frontend…**.
@@ -94,11 +94,11 @@ The update command above also takes `--rollback` for the previous version and `-
 
 ## Platforms
 
-| | |
-|---|---|
-| macOS | Supported |
-| Linux | Works. The installer can't read your T3 Code version, so check that you have the Nightly |
-| Windows | Untested. The installer may run in Git Bash, without the daily check |
+|         |                                                                                          |
+| ------- | ---------------------------------------------------------------------------------------- |
+| macOS   | Supported                                                                                |
+| Linux   | Works. The installer can't read your T3 Code version, so check that you have the Nightly |
+| Windows | Untested. The installer may run in Git Bash, without the daily check                     |
 
 ## Source
 
