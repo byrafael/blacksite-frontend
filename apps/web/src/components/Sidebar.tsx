@@ -290,6 +290,7 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+import { AgentTree } from "./sidebar/AgentTree";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -4013,6 +4014,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           </div>
         }
       >
+        <AgentTree
+          threads={threads}
+          activeThreadKey={routeThreadKey}
+          onOpenThread={(thread) => {
+            void navigateToThread(scopeThreadRef(thread.environmentId, thread.id));
+          }}
+        />
         <SidebarGroup className="flex-1" role="presentation" data-sidebar-thread-list="">
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (

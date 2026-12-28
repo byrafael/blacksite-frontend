@@ -7,6 +7,16 @@ A different interface for the [T3 Code](https://t3.codes) desktop app. Your thre
 
 refurnish is unofficial: it is based on T3 Code's source code, but it is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
+## Blacksite Agent tree
+
+This fork adds an **Agent tree** to the sidebar. It groups the threads in the
+current T3 session by working state, nests subagents under their parent thread,
+and opens the original thread when you select a tree row. The tree follows live
+thread updates and remembers which sections you leave open.
+
+Build the frontend from `apps/web`, then select the generated `apps/web/dist`
+folder in T3 Code through **View > Use Custom Frontend…**.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/app-dark.webp">
   <img src="docs/app-light.webp" alt="A thread in refurnish. The sidebar groups threads into Needs you and Working, and a card beside the chat shows the branch, the changes and how much of each limit is left.">
@@ -97,8 +107,8 @@ The update command above also takes `--rollback` for the previous version and `-
 To build your own, install [Vite+](https://viteplus.dev/guide/), then:
 
 ```sh
-git clone --filter=blob:none https://github.com/maria-rcks/refurnish.git
-cd refurnish
+git clone --filter=blob:none https://github.com/byrafael/blacksite-frontend.git
+cd blacksite-frontend
 vp install
 cd apps/web
 vp build
