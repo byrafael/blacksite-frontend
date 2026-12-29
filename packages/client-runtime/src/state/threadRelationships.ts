@@ -186,6 +186,33 @@ export function immediateThreadRelationships(
   return rows;
 }
 
+/** Walk child-agent edges in display order, retaining the nesting depth for tree layouts. */
+export function descendantThreadRelationships(
+  graph: ThreadRelationshipGraph,
+  threadId: ThreadId,
+): ReadonlyArray<ThreadRelationshipWalkRow> {
+  const rows: ThreadRelationshipWalkRow[] = [];
+  const visited = new Set<ThreadId>([threadId]);
+  const visit = (parentThreadId: ThreadId, depth: number) => {
+    const children = orderWebThreadLineageRows({
+      graph,
+      rows: immediateThreadRelationships(graph, parentThreadId).filter(
+        (row) => row.edge.kind === "subagent" && row.edge.sourceThreadId === parentThreadId,
+      ),
+      currentThreadId: parentThreadId,
+      mergeTargetThreadId: null,
+    });
+    for (const row of children) {
+      if (visited.has(row.threadId)) continue;
+      visited.add(row.threadId);
+      rows.push({ ...row, depth });
+      visit(row.threadId, depth + 1);
+    }
+  };
+  visit(threadId, 1);
+  return rows;
+}
+
 export function isParentThreadRelationship(
   edge: ThreadRelationshipEdge,
   currentThreadId: ThreadId,

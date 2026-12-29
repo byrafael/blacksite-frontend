@@ -4,6 +4,7 @@ import * as DateTime from "effect/DateTime";
 
 import {
   deriveThreadRelationshipGraph,
+  descendantThreadRelationships,
   immediateThreadRelationships,
   resolveMergeBackTargetThreadId,
   selectLatestSubagentsByChildThread,
@@ -11,6 +12,36 @@ import {
 } from "./threadRelationships.ts";
 
 describe("thread relationships", () => {
+  it("walks nested subagent shells with their tree depth", () => {
+    const root = ThreadId.make("root");
+    const child = ThreadId.make("child");
+    const grandchild = ThreadId.make("grandchild");
+    const graph = deriveThreadRelationshipGraph({
+      threads: [
+        {
+          id: root,
+          lineage: { parentThreadId: null, relationshipToParent: null },
+        },
+        {
+          id: child,
+          lineage: { parentThreadId: root, relationshipToParent: "subagent" },
+        },
+        {
+          id: grandchild,
+          lineage: { parentThreadId: child, relationshipToParent: "subagent" },
+        },
+      ] as never,
+      projection: null,
+    });
+
+    expect(
+      descendantThreadRelationships(graph, root).map((row) => [row.threadId, row.depth]),
+    ).toEqual([
+      [child, 1],
+      [grandchild, 2],
+    ]);
+  });
+
   it.each([["running", "completed"]])(
     "keeps parent %s independent of child %s",
     (parentStatus, childStatus) => {

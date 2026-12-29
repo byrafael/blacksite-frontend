@@ -4866,17 +4866,6 @@ export default function ChatView(props: ChatViewProps) {
                   onAddProjectScript={saveProjectScriptStable}
                   onUpdateProjectScript={updateProjectScriptStable}
                   onDeleteProjectScript={deleteProjectScriptStable}
-                  onOpenThread={(thread) => {
-                    const routeRef = resolveThreadOpenRoute(
-                      scopeThreadRef(thread.environmentId, thread.id),
-                      thread,
-                      view !== window,
-                    );
-                    void navigate({
-                      to: "/$environmentId/$threadId",
-                      params: buildThreadRouteParams(routeRef),
-                    });
-                  }}
                   onCompactContext={onComposerCompactContextStable}
                   compactUnavailableReason={compactUnavailableReason}
                   usage={{

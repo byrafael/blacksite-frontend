@@ -9,10 +9,9 @@ refurnish is unofficial: it is based on T3 Code's source code, but it is not aff
 
 ## Blacksite Agent tree
 
-This fork adds an **Agent tree** to each thread's details panel. It groups the
-threads in the current T3 session by working state, nests subagents under their
-parent thread, and opens the original thread when you select a tree row. The
-tree follows live thread updates and remembers which sections you leave open.
+This fork nests each thread's existing agent rows into a tree in the details
+panel. The rows keep their status, timing, hover details and open-thread
+actions, while child agents appear under the agent that launched them.
 
 Build the frontend from `apps/web`, then select the generated `apps/web/dist`
 folder in T3 Code through **View > Use Custom Frontend…**.

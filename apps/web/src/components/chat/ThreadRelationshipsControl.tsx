@@ -22,6 +22,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-execution";
 import {
   deriveThreadRelationshipGraph,
+  descendantThreadRelationships,
   immediateThreadRelationships,
   isParentThreadRelationship,
   threadRelationshipRowStatus,
@@ -84,6 +85,7 @@ import {
   useQuietThreadProjection,
   useQuietThreadShell,
   useThreadRelationshipShells,
+  useDescendantSubagentShells,
   useReopenedRemoteTasks,
   useHiddenThreadKeys,
   useAnyEnvironmentHiding,
@@ -115,6 +117,7 @@ import { useStableCallback } from "../../hooks/useStableCallback";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { openSideThread, resolveThreadOpenRoute } from "../../lib/sideChatPane";
+import { useOpenThreadFamily } from "../ThreadRouteView";
 import {
   rightPanelHostRef,
   selectThreadRightPanelState,
@@ -648,6 +651,8 @@ export function ThreadRelationshipsPanel(props: {
   const providersByEnvironment = useEnvironmentProviders();
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const relationshipShells = useThreadRelationshipShells(ref);
+  useOpenThreadFamily(ref, true);
+  const descendantShells = useDescendantSubagentShells(ref);
   const hiddenKeys = useHiddenThreadKeys();
   const hidingAnywhere = useAnyEnvironmentHiding();
   const allProjects = useProjects();
@@ -754,6 +759,7 @@ export function ThreadRelationshipsPanel(props: {
   );
   const shells: ReadonlyArray<OrchestrationV2ThreadShell> = [
     ...relationshipShells,
+    ...descendantShells,
     ...(archivedShells ?? []),
   ];
   const graph = deriveThreadRelationshipGraph({ threads: shells, projection });
@@ -768,9 +774,15 @@ export function ThreadRelationshipsPanel(props: {
   const currentProject = projects.find((project) => project.id === currentThread?.projectId);
   const latestMergeBackRun = projection === null ? null : resolveLatestMergeBackRun(projection);
   const mergeTargetThreadId = resolveMergeBackTargetThreadId(projection);
+  const directRows = immediateThreadRelationships(graph, props.threadId);
   const relationshipRows = orderWebThreadLineageRows({
     graph,
-    rows: immediateThreadRelationships(graph, props.threadId),
+    rows: [
+      ...directRows.filter(
+        (row) => row.edge.kind !== "subagent" || row.edge.sourceThreadId !== props.threadId,
+      ),
+      ...descendantThreadRelationships(graph, props.threadId),
+    ],
     currentThreadId: props.threadId,
     mergeTargetThreadId,
   })
@@ -814,6 +826,20 @@ export function ThreadRelationshipsPanel(props: {
           graph.nodes.get(threadId)?.missing !== true ||
           threadTitles.error !== null)),
   );
+  const activeAgentIds = new Set<ThreadId>(
+    visibleRelationships
+      .filter(
+        ({ edge }) =>
+          edge.kind === "subagent" &&
+          (edge.status === "pending" || edge.status === "running" || edge.status === "waiting"),
+      )
+      .map(({ threadId }) => threadId),
+  );
+  for (const row of [...visibleRelationships].sort((left, right) => right.depth - left.depth)) {
+    if (row.edge.kind === "subagent" && activeAgentIds.has(row.threadId)) {
+      activeAgentIds.add(row.fromThreadId);
+    }
+  }
   const canDetach = projection ? canDetachThreadProviderSession(projection) : false;
 
   const {
@@ -826,7 +852,7 @@ export function ThreadRelationshipsPanel(props: {
     if (!isParent && graph.nodes.get(threadId)?.thread?.lineage.sideChat === true)
       return "sideChats";
     if (edge.kind !== "subagent" || isParent) return "related";
-    return isFinishedAgentStatus(edge.status) ? "previous" : "active";
+    return activeAgentIds.has(threadId) ? "active" : "previous";
   });
   const liveShellIds = new Set(relationshipShells.map((thread) => thread.id));
   const hasOmittedAppOwnedChild = (rows: ReadonlyArray<ThreadRelationshipWalkRow>) =>
@@ -1018,7 +1044,7 @@ export function ThreadRelationshipsPanel(props: {
         ? null
         : (graph.nodes.get(mergeTargetThreadId)?.thread?.title ?? null);
 
-  const renderRelationshipRow = ({ threadId, edge }: ThreadRelationshipWalkRow) => {
+  const renderRelationshipRow = ({ threadId, edge, depth }: ThreadRelationshipWalkRow) => {
     const node = graph.nodes.get(threadId);
     // The family read is fresher than an archived snapshot's copy of an omitted child.
     const childThread =
@@ -1249,7 +1275,18 @@ export function ThreadRelationshipsPanel(props: {
       );
     }
     return (
-      <li key={threadId} className="group relative flex min-h-9 items-center rounded-lg">
+      <li
+        key={threadId}
+        className={cn(
+          "group relative flex min-h-9 items-center rounded-lg",
+          childAgent && depth > 1 && "border-s border-border/65 ps-2",
+        )}
+        style={
+          childAgent && depth > 1
+            ? { paddingInlineStart: `${Math.min(depth - 1, 3) * 1.25}rem` }
+            : undefined
+        }
+      >
         {isMergeTarget ? (
           <div className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}>
             <Tooltip>
