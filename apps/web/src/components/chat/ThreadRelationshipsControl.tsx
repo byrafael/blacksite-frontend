@@ -111,6 +111,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { AgentElapsed } from "./AgentElapsed";
 import { ThreadRelationshipIcon, threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
 import { ThreadLineageWorkflowRow } from "./ThreadLineageWorkflowRow";
+import { SubagentRowLayout } from "./ThreadSubagentsPanel";
 import { reconcileProjectedSubagent } from "./threadSubagentsPanel.logic";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -1272,6 +1273,99 @@ export function ThreadRelationshipsPanel(props: {
           stopDisabled={stoppingId !== null}
           header={relationshipLink}
         />
+      );
+    }
+    if (childAgent) {
+      const childCount = relationshipRows.filter(
+        (candidate) => candidate.edge.kind === "subagent" && candidate.fromThreadId === threadId,
+      ).length;
+      const triggerProps = {
+        ...openProps,
+        "aria-label": `${threadTitle} ${threadRelationshipStatusLabel(parked ? "waiting" : rowStatus, m)}`,
+      };
+      const agentAvatar = (
+        <span className="flex size-6 shrink-0 items-center justify-center">
+          <ThreadRelationshipIcon
+            driver={providerDriver}
+            provider={provider}
+            providerEntries={providerEntries}
+            fallbackIcon={RelationshipIcon}
+          />
+        </span>
+      );
+      const agentState = childFailed ? (
+        <span className="text-destructive">
+          <T context="agent status">Failed</T>
+        </span>
+      ) : running ? (
+        <Spinner size="xs" tone="muted" aria-label={gt({ context: "agent status" })`Running`} />
+      ) : null;
+      const agentMeta = (
+        <>
+          {relationshipModel ? (
+            <span className="min-w-0 truncate">
+              {lineageModelLabel(relationshipModel, providerEntry)}
+            </span>
+          ) : null}
+          {relationshipEffort ? <span className="shrink-0">{relationshipEffort}</span> : null}
+          {relationshipSpeed ? <span className="shrink-0">{relationshipSpeed}</span> : null}
+        </>
+      );
+      const agentTime = childFailed ? null : parked ? (
+        threadRelationshipStatusLabel("waiting", m)
+      ) : agent && deriveSubagentElapsedMs(agent, 0) !== null ? (
+        <AgentElapsed agent={agent} compact />
+      ) : running ? null : (
+        threadRelationshipStatusLabel(rowStatus, m)
+      );
+      const agentActions =
+        canStop && agent ? (
+          <SharedTooltipTrigger
+            render={
+              <ThreadDetailsControl
+                data-subagent-action
+                size="icon-xs"
+                variant="ghost"
+                part="icon"
+                tone="destructive"
+                aria-label={gt`Stop subagent ${{ threadTitle }}`}
+                disabled={stoppingId !== null}
+                onClick={() => void stopSubagent(threadId, agent)}
+              />
+            }
+            label={<T>Stop subagent</T>}
+            side="left"
+          >
+            {stoppingId === threadId ? (
+              <Spinner aria-hidden size="xs" />
+            ) : (
+              <SquareIcon aria-hidden className="size-3 fill-current" />
+            )}
+          </SharedTooltipTrigger>
+        ) : null;
+      return (
+        <li key={threadId} className="list-none">
+          <SubagentRowLayout
+            rowId={threadId}
+            depth={Math.max(depth - 1, 0)}
+            avatar={agentAvatar}
+            title={threadTitle}
+            titleBadge={
+              childCount > 0 ? (
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-2xs text-muted-foreground/70">
+                  <GitForkIcon aria-hidden className="size-3" />
+                  <span className="tabular-nums">{childCount}</span>
+                </span>
+              ) : null
+            }
+            state={agentState}
+            meta={agentMeta}
+            metaEnd={agentTime}
+            triggerProps={triggerProps}
+            tooltip={<RelationshipPopup side="left">{relationshipTooltip}</RelationshipPopup>}
+            actions={agentActions}
+          />
+        </li>
       );
     }
     return (

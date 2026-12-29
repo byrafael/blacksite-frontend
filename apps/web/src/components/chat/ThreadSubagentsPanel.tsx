@@ -230,7 +230,7 @@ function SubagentRowTime(props: {
   return <>{threadRelationshipStatusLabel(props.status, m)}</>;
 }
 
-function SubagentRowLayout(props: {
+export function SubagentRowLayout(props: {
   readonly rowId?: string;
   readonly depth: number;
   readonly rail?: boolean;
