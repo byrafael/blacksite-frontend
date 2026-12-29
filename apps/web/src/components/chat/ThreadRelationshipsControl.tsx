@@ -32,7 +32,10 @@ import {
   type ThreadRelationshipEdge,
   type ThreadRelationshipWalkRow,
 } from "@t3tools/client-runtime/state/thread-relationships";
-import { partitionProjectionSubagents } from "@t3tools/client-runtime/state/thread-subagents";
+import {
+  deriveThreadSubagentsOverview,
+  partitionProjectionSubagents,
+} from "@t3tools/client-runtime/state/thread-subagents";
 import {
   canDetachThreadProviderSession,
   resolveLatestMergeBackRun,
@@ -654,6 +657,7 @@ export function ThreadRelationshipsPanel(props: {
   const relationshipShells = useThreadRelationshipShells(ref);
   useOpenThreadFamily(ref, true);
   const descendantShells = useDescendantSubagentShells(ref);
+  const reopened = useReopenedRemoteTasks(ref);
   const hiddenKeys = useHiddenThreadKeys();
   const hidingAnywhere = useAnyEnvironmentHiding();
   const allProjects = useProjects();
@@ -776,7 +780,7 @@ export function ThreadRelationshipsPanel(props: {
   const latestMergeBackRun = projection === null ? null : resolveLatestMergeBackRun(projection);
   const mergeTargetThreadId = resolveMergeBackTargetThreadId(projection);
   const directRows = immediateThreadRelationships(graph, props.threadId);
-  const relationshipRows = orderWebThreadLineageRows({
+  const baseRelationshipRows = orderWebThreadLineageRows({
     graph,
     rows: [
       ...directRows.filter(
@@ -799,6 +803,39 @@ export function ThreadRelationshipsPanel(props: {
         ? row
         : { ...row, edge: { ...row.edge, status: workflowGroup.workflow.status } };
     });
+  const subagentOverview = deriveThreadSubagentsOverview({
+    currentThreadId: props.threadId,
+    projection,
+    shells: descendantShells,
+    reopenedRemoteTaskIds: reopened,
+    isThreadHidden: (threadId) => isHiddenRelation(threadId),
+    resolve: m,
+  });
+  const subagentRowsByThreadId = new Map(
+    baseRelationshipRows
+      .filter(
+        (row) =>
+          row.edge.kind === "subagent" && !isParentThreadRelationship(row.edge, props.threadId),
+      )
+      .map((row) => [row.threadId, row] as const),
+  );
+  const orderedSubagentThreadIds = new Set<ThreadId>();
+  const orderedSubagentRows = subagentOverview.rows.flatMap((overviewRow) => {
+    if (overviewRow.childThreadId === null) return [];
+    const row = subagentRowsByThreadId.get(overviewRow.childThreadId);
+    if (row === undefined) return [];
+    orderedSubagentThreadIds.add(overviewRow.childThreadId);
+    return [{ ...row, depth: overviewRow.depth + 1 }];
+  });
+  const relationshipRows = [
+    ...baseRelationshipRows.filter(
+      (row) =>
+        row.edge.kind !== "subagent" ||
+        isParentThreadRelationship(row.edge, props.threadId) ||
+        !orderedSubagentThreadIds.has(row.threadId),
+    ),
+    ...orderedSubagentRows,
+  ];
   const canMerge = mergeTargetThreadId !== null && latestMergeBackRun !== null;
   const unlistedThreadIds = relationshipRows
     .filter(
@@ -828,13 +865,9 @@ export function ThreadRelationshipsPanel(props: {
           threadTitles.error !== null)),
   );
   const activeAgentIds = new Set<ThreadId>(
-    visibleRelationships
-      .filter(
-        ({ edge }) =>
-          edge.kind === "subagent" &&
-          (edge.status === "pending" || edge.status === "running" || edge.status === "waiting"),
-      )
-      .map(({ threadId }) => threadId),
+    subagentOverview.rows.flatMap((row) =>
+      row.childThreadId !== null && row.subtreeActive ? [row.childThreadId] : [],
+    ),
   );
   for (const row of [...visibleRelationships].sort((left, right) => right.depth - left.depth)) {
     if (row.edge.kind === "subagent" && activeAgentIds.has(row.threadId)) {
@@ -878,7 +911,6 @@ export function ThreadRelationshipsPanel(props: {
   const familyShellById = new Map(
     (family.data?.threads ?? []).map((thread) => [thread.id, thread]),
   );
-  const reopened = useReopenedRemoteTasks(ref);
   const { remoteActive = [], remotePrevious = [] } = groupBy(
     (projection?.subagents ?? [])
       .filter((agent): agent is RemoteSubagent => agent.remoteChild !== undefined)

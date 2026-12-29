@@ -10,6 +10,7 @@ import {
 import * as DateTime from "effect/DateTime";
 
 import {
+  deriveThreadSubagentsOverview,
   deriveThreadTurnSubagents,
   resolveSubagentPillSegment,
   resolveSubagentStopTarget,
@@ -58,6 +59,37 @@ const run = (
   }) as never;
 const activeRun = run("run-1", "running");
 const finishedRun = run("run-1", "completed");
+
+describe("deriveThreadSubagentsOverview", () => {
+  it("nests provider-native child agents by launcher node", () => {
+    const overview = deriveThreadSubagentsOverview({
+      currentThreadId: ThreadId.make("thread-1"),
+      projection: {
+        runs: [activeRun],
+        subagents: [
+          subagent({
+            id: "parent-agent",
+            childThreadId: ThreadId.make("child-thread"),
+            origin: "provider_native",
+            parentNodeId: NodeId.make("root-node"),
+          }),
+          subagent({
+            id: "nested-agent",
+            childThreadId: ThreadId.make("nested-thread"),
+            origin: "provider_native",
+            parentNodeId: NodeId.make("parent-agent"),
+          }),
+        ],
+      } as never,
+      shells: [],
+    });
+
+    expect(overview.rows.map((row) => [row.childThreadId, row.depth])).toEqual([
+      [ThreadId.make("child-thread"), 0],
+      [ThreadId.make("nested-thread"), 1],
+    ]);
+  });
+});
 
 describe("deriveThreadTurnSubagents", () => {
   it.each(["running"] as const)("keeps finished workflows after a later %s turn", (status) => {
