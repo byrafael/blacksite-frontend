@@ -929,7 +929,7 @@ export function ThreadRelationshipsPanel(props: {
     expanded: boolean;
   }> = [
     { id: "related", label: null, rows: related, expanded: true },
-    { id: "active", label: null, rows: [...active, ...remoteActive], expanded: true },
+    { id: "active", label: gt`Active agents`, rows: [...active, ...remoteActive], expanded: true },
     {
       id: "previous",
       label: gt`Previous agents`,

@@ -193,6 +193,49 @@ it.each([["merge", "Could not merge back"]])(
   },
 );
 
+it("separates active agents from previous agents", async () => {
+  setup();
+  const projection = makeThreadProjectionFixture();
+  const childId = ThreadId.make("active-child");
+  state.projection = {
+    ...projection,
+    subagents: [
+      {
+        id: NodeId.make("active-agent"),
+        threadId: projection.thread.id,
+        runId: null,
+        parentNodeId: NodeId.make("parent"),
+        origin: "app_owned",
+        createdBy: "agent",
+        driver: "codex",
+        providerInstanceId: projection.thread.providerInstanceId,
+        providerThreadId: null,
+        childThreadId: childId,
+        nativeTaskRef: null,
+        prompt: "Inspect the change",
+        title: "Active child",
+        model: null,
+        status: "running",
+        result: null,
+        startedAt: projection.thread.updatedAt,
+        completedAt: null,
+        updatedAt: projection.thread.updatedAt,
+      },
+    ],
+  };
+  await using screen = await render(
+    <ThreadRelationshipsPanel
+      environmentId={environmentId}
+      threadId={projection.thread.id}
+      showLineage
+      showSideChats
+    />,
+  );
+
+  await expect.element(screen.getByRole("button", { name: /Active agents/ })).toBeVisible();
+  expect(screen.container.textContent).not.toContain("Previous agents");
+});
+
 it("waits for the title lookup before showing a transfer whose thread has no shell", async () => {
   setup();
   const deletedSideChat = "deleted-side-chat";
